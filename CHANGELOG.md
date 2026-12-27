@@ -27,6 +27,24 @@
 
 Thanks to @tejavision, @Pybsama, @Sabdikay, @sapeya-dev, @flaviomartil, @pawanshrivas7 and @Lazorisnotgood for their contributions.
 
+## 0.1.2
+
+### Fixed
+
+- Added the `local-memory-bridge` console-script alias so `uvx local-memory-bridge` works. The MCP Registry metadata now uses `runtimeHint: uvx`, and the README leads with the `pip` installation path ([#13](https://github.com/zeyadelshreef99/local-memory-bridge/pull/13)).
+
+## 0.1.1
+
+### Added
+
+- Added explicit non-Windows opt-in through `LMB_VAULT_KEY`, with weaker process-environment key handling than Windows DPAPI ([#6](https://github.com/zeyadelshreef99/local-memory-bridge/pull/6)).
+- Added MCP tool and parameter descriptions for client discovery ([#7](https://github.com/zeyadelshreef99/local-memory-bridge/pull/7)).
+- Published the first PyPI package, added MCP Registry metadata, and configured trusted PyPI publishing ([#12](https://github.com/zeyadelshreef99/local-memory-bridge/pull/12)).
+
+### Changed
+
+- Expanded the supported `cryptography` dependency range to versions below 52 ([#9](https://github.com/zeyadelshreef99/local-memory-bridge/pull/9)).
+
 ## 0.1.0rc1 — Windows public trial
 
 - Added a reproducible synthetic CLI demo with temporary DPAPI-backed storage, cross-process retrieval and project-isolation checks.
