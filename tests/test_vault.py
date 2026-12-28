@@ -255,6 +255,32 @@ class SupersededMarkerTests(unittest.TestCase):
         found = {item["id"] for item in self.v.search("p", "deploy cluster")}
         self.assertEqual(found, {first["id"], second["id"]})
 
+    def test_a_current_record_ranks_before_the_one_it_replaced(self):
+        old = self.v.save(
+            "p",
+            "deploy target staging cluster",
+            client="codex",
+            created_at="2026-01-01T00:00:00+00:00",
+        )
+        new = self.v.save(
+            "p",
+            "deploy target production cluster",
+            client="codex",
+            created_at="2026-01-02T00:00:00+00:00",
+            supersedes=old["id"],
+        )
+        self.assertEqual([item["id"] for item in self.v.search("p", "deploy cluster", limit=1)], [new["id"]])
+        both = self.v.search("p", "deploy cluster", limit=2)
+        self.assertEqual([item["id"] for item in both], [new["id"], old["id"]])
+        self.assertEqual(both[1]["superseded_by"], new["id"])
+
+    def test_a_relaxed_search_still_ranks_by_matched_terms(self):
+        old = self.v.save("p", "deploy cluster staging", client="codex")
+        self.v.save("p", "deploy notes", client="codex", supersedes=old["id"])
+        found = self.v.search("p", "deploy cluster staging rollout")
+        self.assertEqual(found[0]["id"], old["id"])
+        self.assertEqual(found[0]["matched_terms"], 3)
+
     def test_unsuperseded_records_keep_their_shape(self):
         item = self.v.save("p", "plain note about deploys", client="codex")
         found = {x["id"]: x for x in self.v.search("p", "plain note")}
