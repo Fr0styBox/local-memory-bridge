@@ -149,9 +149,7 @@ def require_matching_env_key(secret: bytes) -> None:
             "portable_restore_requires_vault_key: set LMB_VAULT_KEY to the key the backup was made with"
         )
     if not hmac.compare_digest(current, secret):
-        raise VaultError(
-            "portable_restore_key_mismatch: LMB_VAULT_KEY does not match the key in the backup"
-        )
+        raise VaultError("portable_restore_key_mismatch: LMB_VAULT_KEY does not match the key in the backup")
 
 
 def install_key(vault: Path, secret: bytes):
