@@ -320,7 +320,10 @@ class Vault:
                       WHERE scope=? AND term IN ({placeholders}) GROUP BY rid {having}) AS m
                 JOIN records AS r ON r.id=m.rid AND r.scope=?""",
             params,
-        )
+        ).fetchall()
+
+        if not rows:
+            return []
 
         def candidates():
             for row in rows:
@@ -335,12 +338,20 @@ class Vault:
                     item["query_terms"] = len(terms)
                 yield item
 
+        # The supersede links live in the encrypted payloads, so the map is needed before
+        # ranking, not after: a record that another one replaced ranks after it within its
+        # kind, so the limit cannot truncate the current record away and leave only the
+        # decision it replaced.
+        superseded = self._superseded_map(scope, None)
+
         # Kind and creation time are encrypted, so rank every match before applying
         # the limit. Retain only the best results in memory, with IDs breaking ties.
+        # A relaxed pass keeps matched_terms first, so a better partial match still wins.
         def rank(item):
             return (
                 0 if strict else -item["matched_terms"],
                 item["kind"] != "decision",
+                item["id"] in superseded,
                 item["created_at"],
                 item["id"],
             )
@@ -349,15 +360,15 @@ class Vault:
         for item in result:
             item["content_length"] = len(item["content"])
             item["content"] = item["content"][:1200]
-        if result:
-            superseded = self._superseded_map(scope, [item["id"] for item in result])
-            for item in result:
-                if item["id"] in superseded:
-                    item["superseded_by"] = superseded[item["id"]]
+            if item["id"] in superseded:
+                item["superseded_by"] = superseded[item["id"]]
         return result
 
-    def _superseded_map(self, scope, rids):
+    def _superseded_map(self, scope, rids=None):
         """Map each returned record id to the id of the record that supersedes it.
+
+        ``rids`` of ``None`` returns every superseded record in the scope, which ranking
+        needs before it knows which records the limit will keep.
 
         A supersede link lives inside the encrypted payload of the newer record, so the
         first search in a write-free stretch decrypts the project's records once and the
@@ -390,6 +401,8 @@ class Vault:
             cached = (key, {target: rid for target, (_, rid) in found.items()})
             self._superseded_cache = cached
         full = cached[1]
+        if rids is None:
+            return dict(full)
         return {rid: full[rid] for rid in rids if rid in full}
 
     def update(
